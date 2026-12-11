@@ -1,0 +1,20 @@
+[project]
+name = "muna"
+version = "0.0.1"
+description = "Run AI models with Muna serverless inference."
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.11"
+dependencies = ["aiohttp>=3.9", "muna>=0.1.44"]
+classifiers = ["Operating System :: OS Independent"]
+
+[project.urls]
+Homepage = "https://muna.ai"
+Repository = "https://github.com/muna-ai/muna-comfyui"
+Documentation = "https://github.com/muna-ai/muna-comfyui#readme"
+"Bug Tracker" = "https://github.com/muna-ai/muna-comfyui/issues"
+
+[tool.comfy]
+PublisherId = "muna"
+DisplayName = "Muna"
+Icon = "https://raw.githubusercontent.com/muna-ai/muna-comfyui/main/icon.png"

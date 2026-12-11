@@ -1,0 +1,76 @@
+name: Publish ComfyUI node
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+    paths: [pyproject.toml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: comfy-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: Check node
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      # ComfyUI supplies these packages in normal installations. CI uses a
+      # CPU-only torch build; checking the node does not make paid API calls.
+      - name: Install test dependencies
+        run: |
+          python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -r requirements.txt numpy pillow
+      - name: Check package metadata
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from re import fullmatch
+          from tomllib import loads
+
+          metadata = loads(Path('pyproject.toml').read_text())
+          project = metadata['project']
+          assert fullmatch(r'\d+\.\d+\.\d+', project['version']), 'Use an X.Y.Z version'
+          assert metadata['tool']['comfy']['PublisherId'] == 'muna'
+          assert Path(project['license']['file']).is_file()
+          assert project['dependencies'] == Path('requirements.txt').read_text().splitlines()
+          PY
+      - name: Check backend
+        run: python -m unittest discover -s tests -p 'test_*.py' -v
+      - name: Check frontend
+        run: npm test
+
+  publish:
+    name: Publish to Comfy Registry
+    needs: check
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check registry credentials
+        env:
+          REGISTRY_ACCESS_TOKEN: ${{ secrets.REGISTRY_ACCESS_TOKEN }}
+        run: |
+          if [ -z "$REGISTRY_ACCESS_TOKEN" ]; then
+            echo '::error::Add the muna publisher API key as the REGISTRY_ACCESS_TOKEN repository secret.'
+            exit 1
+          fi
+      - name: Publish node
+        uses: Comfy-Org/publish-node-action@main
+        with:
+          personal_access_token: ${{ secrets.REGISTRY_ACCESS_TOKEN }}
+          skip_checkout: 'true'
