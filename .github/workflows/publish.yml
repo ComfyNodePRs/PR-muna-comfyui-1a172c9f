@@ -2,10 +2,8 @@ name: Publish ComfyUI node
 
 on:
   pull_request:
-  push:
-    branches: [main]
-    paths: [pyproject.toml]
-  workflow_dispatch:
+  release:
+    types: [published]
 
 permissions:
   contents: read
@@ -57,7 +55,7 @@ jobs:
   publish:
     name: Publish to Comfy Registry
     needs: check
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    if: github.event_name == 'release'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
